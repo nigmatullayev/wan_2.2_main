@@ -24,39 +24,36 @@ RUN apt-get update && apt-get install -y \
     libxrender-dev \
     libgomp1 \
     libglib2.0-0 \
-    libsm6 \
-    libxext6 \
-    libxrender-dev \
+    build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 # Set Python 3.10 as default
 RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.10 1
 RUN update-alternatives --install /usr/bin/pip pip /usr/bin/pip3 1
 
-# Upgrade pip
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+# Upgrade pip and install build dependencies
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel packaging
 
 # Install PyTorch with CUDA 12.1
 RUN pip install --no-cache-dir torch==2.4.0 torchvision==0.19.0 torchaudio --index-url https://download.pytorch.org/whl/cu121
 
-# Install flash-attn (optional, can be skipped if installation fails)
-RUN pip install --no-cache-dir flash-attn --no-build-isolation || echo "Flash attention installation failed, continuing..."
-
 # Set working directory
 WORKDIR /workspace
 
-# Copy requirements files
-COPY requirements.txt /workspace/requirements.txt
-COPY requirements_s2v.txt /workspace/requirements_s2v.txt
-COPY requirements_animate.txt /workspace/requirements_animate.txt
-COPY requirements_serverless.txt /workspace/requirements_serverless.txt
-
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
-RUN pip install --no-cache-dir -r requirements_serverless.txt
-
-# Copy project files (excluding files in .dockerignore)
+# Copy project files first (excluding files in .dockerignore)
 COPY . /workspace/
+
+# Install Python dependencies (flash_attn is skipped - model uses standard PyTorch attention)
+# Note: flash_attn requires complex build setup and is optional
+# The model will use torch.nn.functional.scaled_dot_product_attention which works fine
+RUN pip install --no-cache-dir -r /workspace/requirements_base.txt
+
+# Install optional dependencies (skip if installation fails)
+RUN if [ -f "/workspace/requirements_s2v.txt" ]; then pip install --no-cache-dir -r /workspace/requirements_s2v.txt || true; fi
+RUN if [ -f "/workspace/requirements_animate.txt" ]; then pip install --no-cache-dir -r /workspace/requirements_animate.txt || true; fi
+
+# Install RunPod serverless dependencies
+RUN pip install --no-cache-dir -r /workspace/requirements_serverless.txt
 
 # Install the package
 RUN cd /workspace && pip install --no-cache-dir -e .
@@ -73,8 +70,8 @@ ENV T5_CPU=True
 ENV PORT=8000
 ENV HOST=0.0.0.0
 
-# Install runpod
-RUN pip install --no-cache-dir runpod
+# Install runpod (if not already installed)
+RUN pip install --no-cache-dir runpod || true
 
 # Expose port for API server
 EXPOSE 8000
