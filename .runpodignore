@@ -1,0 +1,71 @@
+# RunPod ignore file (similar to .dockerignore)
+# Files and directories to exclude from RunPod deployment
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info
+dist
+build
+.pytest_cache
+.coverage
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Models (will be mounted separately)
+models/
+*.pth
+*.ckpt
+*.safetensors
+
+# Outputs
+outputs/
+*.mp4
+*.avi
+*.mov
+
+# Logs
+*.log
+logs/
+
+# Documentation
+docs/
+*.md
+!README_RUNPOD.md
+
+# Examples
+examples/
+
+# Tests
+tests/
+
+# Assets
+assets/
+
+# Temporary files
+tmp/
+temp/
+
+# Environment files
+.env
+.env.local
+
