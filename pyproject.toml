@@ -26,9 +26,10 @@ dependencies = [
     "ftfy",
     "dashscope",
     "imageio-ffmpeg",
-    "flash_attn",
     "numpy>=1.23.5,<2"
 ]
+# Note: flash_attn is optional and removed from dependencies
+# The model will use standard PyTorch attention if flash_attn is not available
 
 [project.optional-dependencies]
 dev = [

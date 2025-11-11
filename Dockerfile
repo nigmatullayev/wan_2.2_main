@@ -40,6 +40,9 @@ RUN pip install --no-cache-dir torch==2.4.0 torchvision==0.19.0 torchaudio --ind
 # Set working directory
 WORKDIR /workspace
 
+# Set PYTHONPATH early so package can be imported without installation
+ENV PYTHONPATH=/workspace:${PYTHONPATH}
+
 # Copy project files first (excluding files in .dockerignore)
 COPY . /workspace/
 
@@ -55,8 +58,12 @@ RUN if [ -f "/workspace/requirements_animate.txt" ]; then pip install --no-cache
 # Install RunPod serverless dependencies
 RUN pip install --no-cache-dir -r /workspace/requirements_serverless.txt
 
-# Install the package
-RUN cd /workspace && pip install --no-cache-dir -e .
+# Install the package in editable mode without dependencies
+# Dependencies are already installed from requirements_base.txt
+# Using --no-deps to avoid dependency conflicts and flash_attn build issues
+# If installation fails, PYTHONPATH will allow importing the module directly
+RUN cd /workspace && pip install --no-cache-dir --no-deps -e . || \
+    echo "Package installation skipped (--no-deps), using PYTHONPATH for module import"
 
 # Create directories for models and outputs
 RUN mkdir -p /workspace/models /workspace/outputs /workspace/tmp
